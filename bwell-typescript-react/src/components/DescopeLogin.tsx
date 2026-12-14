@@ -1,24 +1,20 @@
-import { KeyboardEvent, useEffect, useState } from "react";
-import { Alert, Button, Link, Stack, TextField, Typography } from "@mui/material";
+import { useEffect, useState } from "react";
+import { Alert, Box, Button, TextField } from "@mui/material";
 import { AuthProvider, getRefreshToken, getSessionToken, useDescope } from "@descope/react-sdk";
+
+import type { DescopeAuthTokens } from "@/sdk/bWellSdk";
 import { fetchDescopeClientConfig } from "@/sdk/clientRecord";
 
 const ENV_PROJECT_ID = import.meta.env.VITE_DESCOPE_PROJECT_ID ?? "";
 const ENV_AUTH_DOMAIN = import.meta.env.VITE_DESCOPE_AUTH_DOMAIN ?? "";
 
-export type DescopeAuthTokens = {
-  accessToken: string;
-  idToken: string;
-  // Descope normally keeps the refresh token in an HttpOnly cookie, so a browser
-  // app usually has only the session token.
-  refreshToken?: string;
-};
-
 type DescopeLoginProps = {
-  clientKey: string;
+  clientKey?: string;
   disabled: boolean;
   onTokens: (tokens: DescopeAuthTokens) => void;
 };
+
+const fieldStyle = { minWidth: "80%", padding: "10px" };
 
 // Keeps Descope's tokens in memory only, but lets its getters read them back.
 const createMemoryStorage = () => {
@@ -30,110 +26,99 @@ const createMemoryStorage = () => {
   };
 };
 
-function PasswordForm({ disabled, onTokens }: Pick<DescopeLoginProps, "disabled" | "onTokens">) {
+const PasswordForm = ({ disabled, onTokens }: Pick<DescopeLoginProps, "disabled" | "onTokens">) => {
   const sdk = useDescope();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
-  const canSubmit = !!email && !!password && !disabled && !submitting;
-
-  /** Signs in with Descope and returns its tokens, or null (with the reason shown) if that didn't work. */
-  const authenticate = async (): Promise<DescopeAuthTokens | null> => {
+  const signIn = async () => {
     setSubmitting(true);
     setError(null);
-    setCopied(false);
     try {
       const response = await sdk.password.signIn(email, password);
       if (!response.ok) {
         setError(response.error?.errorDescription || response.error?.errorMessage || "Descope sign-in failed.");
-        return null;
+        return;
       }
       const sessionJwt = response.data?.sessionJwt || getSessionToken();
       if (!sessionJwt) {
         setError("Descope sign-in succeeded but did not return a session token.");
-        return null;
+        return;
       }
-      // The Descope session JWT is used as both the access and ID token.
+      // The Descope session JWT is used as both the access and ID token. The refresh
+      // token is usually unavailable here (HttpOnly cookie), so it is optional.
       const refreshToken = response.data?.refreshJwt || getRefreshToken() || undefined;
-      return { accessToken: sessionJwt, idToken: sessionJwt, refreshToken };
+      onTokens({ accessToken: sessionJwt, idToken: sessionJwt, refreshToken });
     } catch {
       setError("Descope sign-in failed.");
-      return null;
     } finally {
       setSubmitting(false);
     }
   };
 
-  const signIn = async () => {
-    const tokens = await authenticate();
-    if (tokens) onTokens(tokens);
-  };
-
-  // For developers who want a token to call the API from another tool (Postman, curl). Signs in with
-  // Descope but not to this app, and puts only the access token on the clipboard; nothing is stored.
-  const copyAccessToken = async () => {
-    const tokens = await authenticate();
-    if (!tokens) return;
-    try {
-      await navigator.clipboard.writeText(tokens.accessToken);
-      setCopied(true);
-    } catch {
-      setError("Couldn't copy to the clipboard. Your browser may have blocked it.");
-    }
-  };
-
-  const onEnter = (e: KeyboardEvent) => {
-    if (e.key === "Enter" && canSubmit) {
-      e.preventDefault();
-      void signIn();
-    }
-  };
-
   return (
-    <Stack spacing={2.5}>
-      <TextField label="Email" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={onEnter}
-        autoComplete="off" disabled={disabled} fullWidth />
-      <TextField label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-        onKeyDown={onEnter} autoComplete="off" disabled={disabled} fullWidth />
-      {error && <Alert severity="error">{error}</Alert>}
-      <Button variant="contained" size="large" disabled={!canSubmit} onClick={signIn}>
-        {submitting ? "Signing in…" : "Login"}
-      </Button>
-      <Stack spacing={0.5} sx={{ alignItems: "center" }}>
-        <Link component="button" type="button" variant="body2" underline="hover" color="text.secondary"
-          disabled={!canSubmit} onClick={copyAccessToken}
-          sx={{ "&:disabled": { opacity: 0.5, cursor: "default", textDecoration: "none" } }}>
-          Copy access token to clipboard
-        </Link>
-        {copied && (
-          <Typography variant="caption" color="success.dark" role="status">
-            Access token copied. Use it as a Bearer token (it expires, so copy a fresh one when needed).
-          </Typography>
-        )}
-      </Stack>
-    </Stack>
+    <>
+      <Box>
+        <h2>Or Login with Descope</h2>
+        <TextField
+          aria-label="descope email"
+          id="txtDescopeEmail"
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Email"
+          value={email}
+          fullWidth
+          style={fieldStyle}
+          disabled={disabled}
+        />
+        <TextField
+          type="password"
+          aria-label="descope password"
+          id="txtDescopePassword"
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Password"
+          value={password}
+          fullWidth
+          style={fieldStyle}
+          disabled={disabled}
+        />
+      </Box>
+      <Box>
+        <Button
+          id="btnSubmitDescope"
+          variant="contained"
+          disabled={!(email && password) || disabled || submitting}
+          onClick={signIn}
+        >
+          Login with Descope
+        </Button>
+      </Box>
+      {error && (
+        <Alert severity="error" id="descopeError">
+          {error}
+        </Alert>
+      )}
+    </>
   );
-}
+};
 
 /**
  * Email and password sign-in for clients that use Descope as their identity provider.
  * The Descope project and auth domain are read from the client's identity provider
- * configuration (or VITE_DESCOPE_* when it can't be read). The session token goes to the
- * SDK through `setAuthTokens` (see SessionContext).
+ * configuration (or VITE_DESCOPE_* when it can't be read). Nothing renders for clients
+ * that don't use Descope. The session and refresh tokens go to the SDK through
+ * `setAuthTokens`.
  */
-export default function DescopeLogin({ clientKey, disabled, onTokens }: DescopeLoginProps) {
+const DescopeLogin = ({ clientKey, disabled, onTokens }: DescopeLoginProps) => {
   const [projectId, setProjectId] = useState(ENV_PROJECT_ID);
   const [authDomain, setAuthDomain] = useState(ENV_AUTH_DOMAIN);
   const [memoryStorage] = useState(createMemoryStorage);
 
   useEffect(() => {
-    const key = clientKey.trim();
-    if (!key) return;
+    if (!clientKey) return;
     let cancelled = false;
-    fetchDescopeClientConfig(key)
+    fetchDescopeClientConfig(clientKey)
       .then((config) => {
         if (cancelled || !config) return;
         setProjectId(config.projectId);
@@ -147,13 +132,7 @@ export default function DescopeLogin({ clientKey, disabled, onTokens }: DescopeL
     };
   }, [clientKey]);
 
-  if (!projectId) {
-    return (
-      <Typography variant="body2" color="text.secondary">
-        Enter your client key. If this client uses Descope, the sign-in form appears here.
-      </Typography>
-    );
-  }
+  if (!projectId) return null;
 
   return (
     // Tokens stay in memory: nothing is written to cookies or storage.
@@ -169,4 +148,6 @@ export default function DescopeLogin({ clientKey, disabled, onTokens }: DescopeL
       <PasswordForm disabled={disabled} onTokens={onTokens} />
     </AuthProvider>
   );
-}
+};
+
+export default DescopeLogin;
