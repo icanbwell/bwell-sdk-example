@@ -1,0 +1,37 @@
+{
+  "name": "bwell-health-network-sample-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@descope/react-sdk": "^2.30.10",
+    "@emotion/react": "^11.11.4",
+    "@emotion/styled": "^11.11.5",
+    "@fontsource/open-sans": "^5.0.0",
+    "@fontsource/quicksand": "^5.0.0",
+    "@icanbwell/bwell-sdk-ts": "2.0.0-beta.8",
+    "@mui/icons-material": "^5.15.15",
+    "@mui/material": "^5.15.15",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^6.30.3",
+    "remark-gfm": "^4.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.11",
+    "@types/react": "^18.2.66",
+    "@types/react-dom": "^18.2.22",
+    "@vitejs/plugin-react-swc": "^3.10.2",
+    "http-proxy-middleware": "^4.2.2",
+    "typescript": "^5.4.5",
+    "vite": "^7.1.11",
+    "vitest": "^3.2.7"
+  }
+}

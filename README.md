@@ -28,6 +28,18 @@ A modern web application built with React, Redux Toolkit, and Vite that showcase
 - Health data visualization with data grids
 - Playwright E2E testing
 
+### 🌐 [TypeScript/React Web Example (v2)](./bwell-typescript-react-v2/)
+A branded reference app for the b.well TypeScript SDK that walks the full member journey: login (Descope, external IdP token, or b.well tokens), terms of service, connecting records (CLEAR or provider search), viewing health data, chat, and settings. It sits alongside the original example above, which is unchanged.
+
+**Dependencies:**
+- [`@icanbwell/bwell-sdk-ts`](https://www.npmjs.com/package/@icanbwell/bwell-sdk-ts) from NPM
+
+**Features:**
+- Material-UI components
+- Descope, external IdP token, and b.well token sign-in
+- CLEAR identity verification and provider search for connecting records
+- Health data views and chat with the b.well health assistant
+
 ### 🍎 [Swift/iOS Example](./bwell-swift-ios/)
 A native iOS application built with SwiftUI that demonstrates b.well SDK integration using modern Swift patterns.
 
@@ -71,7 +83,7 @@ Choose the example that matches your development environment:
 
 1. **For Android development**: Navigate to [`./bwell-kotlin-android/`](./bwell-kotlin-android/) and follow the Android-specific setup instructions.
 
-2. **For web development**: Navigate to [`./bwell-typescript-react/`](./bwell-typescript-react/) and follow the React web app setup instructions.
+2. **For web development**: Navigate to [`./bwell-typescript-react/`](./bwell-typescript-react/) (original) or [`./bwell-typescript-react-v2/`](./bwell-typescript-react-v2/) (member-journey sample) and follow the React web app setup instructions.
 
 3. **For mobile app development**: Navigate to [`./bwell-react-native/`](./bwell-react-native/) and follow the React Native/Expo setup instructions.
 
