@@ -151,7 +151,7 @@ export const ENCOUNTER_GROUP_COLUMNS: GridColDef[] = [
     { field: 'id', headerName: 'ID', width: 300 },
     { field: 'name', headerName: 'Name', width: 300 },
     { field: 'participant', headerName: 'Participant', width: 150 },
-    { field: 'date', headerName: 'Date', type: 'dateTime', valueGetter: (date) => new Date(date) },
+    { field: 'date', headerName: 'Date', type: 'dateTime', width: 150, valueGetter: (date) => date ? new Date(date) : '' },
     { field: 'sourceDisplay', headerName: 'Source', width: 200, valueGetter: (sourceDisplay, row) => joinSource(sourceDisplay, row.source) },
 ];
 
